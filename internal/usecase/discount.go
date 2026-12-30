@@ -15,7 +15,7 @@ type Discounts struct{ Store Store }
 
 // Quote は値引きを計算する。何も保存しない。
 func (u Discounts) Quote(ctx context.Context, r domain.Request) (domain.Discount, error) {
-	if err := authn.RequireKind(ctx, authn.KindService); err != nil {
+	if err := authn.RequireService(ctx, "order"); err != nil {
 		return domain.Discount{}, err
 	}
 	d, _, _, err := calculate(ctx, u.Store, r, time.Now())
@@ -24,7 +24,7 @@ func (u Discounts) Quote(ctx context.Context, r domain.Request) (domain.Discount
 
 // Hold は、クーポンとポイントを注文のために押さえる。同じ注文では、最初に押さえたものを返す。
 func (u Discounts) Hold(ctx context.Context, orderID string, r domain.Request, ttl time.Duration) (d domain.Discount, err error) {
-	if err := authn.RequireKind(ctx, authn.KindService); err != nil {
+	if err := authn.RequireService(ctx, "order"); err != nil {
 		return d, err
 	}
 	err = u.Store.InTx(ctx, func(tx Tx) error {
@@ -98,7 +98,7 @@ func (u Discounts) Release(ctx context.Context, orderID string) error {
 }
 
 func (u Discounts) change(ctx context.Context, orderID string, fn func(Tx, *domain.Hold) error) error {
-	if err := authn.RequireKind(ctx, authn.KindService); err != nil {
+	if err := authn.RequireService(ctx, "order"); err != nil {
 		return err
 	}
 	return u.Store.InTx(ctx, func(tx Tx) error {
